@@ -127,6 +127,9 @@ class _WorkspaceState extends State<Workspace> {
   bool darkMode = false;
   String? error;
   String search = '', filter = 'Todos';
+  // Mantém o texto da busca visível depois que a lista recarrega
+  // (por exemplo, após dar baixa em parcelas).
+  final TextEditingController searchController = TextEditingController();
   String categoryFilter = '', costCenterFilter = '', sortTitles = 'due';
   String titleAccountFilter = '';
   String get defaultPlannedAccount => int.tryParse(titleAccountFilter) != null
@@ -234,6 +237,7 @@ class _WorkspaceState extends State<Workspace> {
 
   @override
   void dispose() {
+    searchController.dispose();
     super.dispose();
   }
 
@@ -449,6 +453,7 @@ class _WorkspaceState extends State<Workspace> {
       page = targetPage;
       titleAccountFilter = '';
       search = '';
+      searchController.clear();
       selectedTitleIds.clear();
       filter = targetPage == 1 || targetPage == 2 ? 'Em aberto' : 'Todos';
       if (targetPage == 1 || targetPage == 2) {
@@ -3462,6 +3467,7 @@ class _WorkspaceState extends State<Workspace> {
             page = 1;
             filter = 'Vencido';
             search = '';
+            searchController.clear();
           }),
           icon: const Icon(Icons.arrow_forward, size: 17),
           label: Text(
@@ -3556,6 +3562,7 @@ class _WorkspaceState extends State<Workspace> {
             child: TextField(
               inputFormatters: [UpperCaseTextFormatter()],
               key: ValueKey(page),
+              controller: searchController,
               decoration: const InputDecoration(
                 hintText: 'Buscar descrição, pessoa ou categoria',
                 prefixIcon: Icon(Icons.search),
