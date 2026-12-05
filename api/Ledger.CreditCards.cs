@@ -4,9 +4,12 @@ using System.Text.Json;
 
 sealed partial class Ledger
 {
+    static bool IsCreditCardInvoiceTitle(SqliteConnection c, int titleId) =>
+        Query(c, "SELECT id FROM credit_card_invoices WHERE titleId=@p0 LIMIT 1", titleId).Count > 0;
+
     static void EnsureManualTitle(SqliteConnection c, int titleId)
     {
-        if (Query(c, "SELECT id FROM credit_card_invoices WHERE titleId=@p0 LIMIT 1", titleId).Count > 0)
+        if (IsCreditCardInvoiceTitle(c, titleId))
             throw new ArgumentException("Esta fatura é controlada pela tela Cartões de crédito. Altere ou exclua as compras que formam a fatura.");
     }
 
