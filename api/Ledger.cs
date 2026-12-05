@@ -394,6 +394,7 @@ sealed partial class Ledger
             Run(c, "ALTER TABLE credit_card_recurring_charges ADD COLUMN intervalMonths INTEGER NOT NULL DEFAULT 1; PRAGMA user_version=25");
             migration.Commit();
         }
+        EnsureFixedBillsSchema(c);
         foreach (var company in Query(c, "SELECT id FROM companies")) { var companyId = Convert.ToInt32(company["id"]); SeedPlans(c, companyId); SeedAuxiliaries(c, companyId); }
     }
     SqliteConnection Open() { var c = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, ForeignKeys = true }.ToString()); c.Open(); return c; }
@@ -558,6 +559,7 @@ sealed partial class Ledger
                     FROM credit_card_recurring_charges r JOIN credit_cards cc ON cc.id=r.cardId
                     WHERE r.companyId=@p0 ORDER BY r.active DESC,r.description,r.id
                     """, company),
+                fixedBills = Query(c, FixedBillsSql, company),
                 attachments = Query(c, "SELECT id,titleId,settlementId,name,mimeType,created,length(data) AS size FROM attachments WHERE companyId=@p0 ORDER BY id DESC", company),
                 settlements = Query(c, "SELECT s.*,a.name AS accountName,pm.name AS paymentMethodName FROM settlements s JOIN accounts a ON a.id=s.accountId LEFT JOIN payment_methods pm ON pm.id=s.paymentMethodId WHERE s.companyId=@p0 ORDER BY s.id DESC", company),
                 movements = financialUser ? [] : Query(c, "SELECT m.*,a.name AS accountName FROM movements m JOIN accounts a ON a.id=m.accountId WHERE m.companyId=@p0 ORDER BY m.date DESC,m.id DESC", company),
@@ -566,7 +568,8 @@ sealed partial class Ledger
             };
         }
     }
-    public object Title(int company, TitleInput x, AuthIdentity? actor = null) => Write(c =>
+    public object Title(int company, TitleInput x, AuthIdentity? actor = null) => Write(c => { TitleCore(c, company, x, actor); Audit(c, company, "Lançamento", x); return new { ok = true }; });
+    void TitleCore(SqliteConnection c, int company, TitleInput x, AuthIdentity? actor)
     {
         Company(c, company); if (x.Kind != "payable" && x.Kind != "receivable") throw new ArgumentException("Tipo inválido."); Money(x.Amount, true); var due = Date(x.Due); var description = Required(x.Description, "Descrição");
         var document = (x.DocumentNumber ?? "").Trim().ToUpperInvariant(); var issue = string.IsNullOrWhiteSpace(x.IssueDate) ? "" : Date(x.IssueDate).ToString("yyyy-MM-dd");
@@ -588,8 +591,7 @@ sealed partial class Ledger
         var group = x.Installments > 1 ? Guid.NewGuid().ToString("N") : null;
         for (var i = 0; i < x.Installments; i++) Run(c, "INSERT INTO titles(companyId,kind,description,amount,due,partyId,category,notes,installmentGroup,installmentNumber,installmentCount,interestRate,interestMode,interestValue,penaltyRate,penaltyMode,penaltyValue,discountRate,discountMode,discountValue,documentNumber,issueDate,branch,costCenter,paymentMethodId,plannedAccountId) VALUES(@p0,@p1,@p2,@p3,@p4,@p5,@p6,@p7,@p8,@p9,@p10,@p11,@p12,@p13,@p14,@p15,@p16,@p17,@p18,@p19,@p20,@p21,@p22,@p23,@p24,@p25)", company, x.Kind, description + (x.Installments > 1 ? $" ({i + 1}/{x.Installments})" : ""), custom ? x.InstallmentAmounts![i] : x.Amount / x.Installments + (i < x.Amount % x.Installments ? 1 : 0), (custom ? customDues[i] : x.InstallmentIntervalDays > 0 ? due.AddDays(i * x.InstallmentIntervalDays) : due.AddMonths(i * x.InstallmentIntervalMonths)).ToString("yyyy-MM-dd"), x.PartyId, planName, (x.Notes ?? "").ToUpperInvariant(), group, i + 1, x.Installments, plan["interestRate"], plan["interestMode"], plan["interestValue"], plan["penaltyRate"], plan["penaltyMode"], plan["penaltyValue"], plan["discountRate"], plan["discountMode"], plan["discountValue"], document, issue, RequiredOrEmpty(x.Branch), costCenter, x.PaymentMethodId, x.PlannedAccountId);
         if (group is not null) Run(c, "UPDATE titles SET installmentIntervalMonths=@p0 WHERE companyId=@p1 AND installmentGroup=@p2", x.InstallmentIntervalMonths, company, group);
-        Audit(c, company, "Lançamento", x); return new { ok = true };
-    });
+    }
     long SettleCore(SqliteConnection c, int company, int id, SettlementInput x, long? retainedMovementId = null, long[]? retainedSettlementIds = null)
     {
         Existing(c, "titles", id, company); Existing(c, "accounts", x.AccountId, company); var date = Date(x.Date); if (date > DateOnly.FromDateTime(DateTime.Today)) throw new ArgumentException("A baixa não pode ter data futura.");
@@ -799,7 +801,7 @@ sealed partial class Ledger
             {
                 using (var check = new SqliteConnection($"Data Source={temp};Mode=ReadOnly")) { check.Open(); var integrity = Query(check, "PRAGMA integrity_check"); if (integrity.Count == 0 || !string.Equals(integrity[0].Values.FirstOrDefault()?.ToString(), "ok", StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("O arquivo não passou na verificação de integridade."); foreach (var table in new[] { "companies", "titles", "accounts", "settlements", "movements", "audit", "users" }) if (Query(check, "SELECT name FROM sqlite_master WHERE type='table' AND name=@p0", table).Count == 0) throw new ArgumentException("O arquivo não é um backup compatível do Monalisa Financeiro."); }
                 var safety = Backup(); SqliteConnection.ClearAllPools(); foreach (var suffix in new[] { "-wal", "-shm" }) { var side = path + suffix; if (File.Exists(side)) File.Delete(side); }
-                File.Copy(temp, path, true); using (var restored = Open()) { var companyRow = Query(restored, "SELECT id FROM companies ORDER BY id LIMIT 1").FirstOrDefault(); if (companyRow is not null) Audit(restored, Convert.ToInt32(companyRow["id"]), "Restauração de backup", new { arquivo = Path.GetFileName(x.Name), copiaDeSeguranca = safety }); }
+                File.Copy(temp, path, true); using (var restored = Open()) { EnsureFixedBillsSchema(restored); var companyRow = Query(restored, "SELECT id FROM companies ORDER BY id LIMIT 1").FirstOrDefault(); if (companyRow is not null) Audit(restored, Convert.ToInt32(companyRow["id"]), "Restauração de backup", new { arquivo = Path.GetFileName(x.Name), copiaDeSeguranca = safety }); }
                 return new { ok = true, safetyBackup = safety };
             }
             finally { if (File.Exists(temp)) File.Delete(temp); }

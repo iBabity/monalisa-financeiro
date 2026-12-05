@@ -14,6 +14,7 @@ import 'pdf_open.dart';
 import 'app_version.dart';
 import 'ui_components.dart';
 import 'month_navigator.dart';
+import 'fixed_bills.dart';
 
 const teal = Color(0xFF073F43);
 const orange = Color(0xFFED791B);
@@ -112,6 +113,7 @@ class _WorkspaceState extends State<Workspace> {
       creditCardInvoices = [],
       creditCardPurchases = [],
       creditCardRecurringCharges = [],
+      fixedBills = [],
       attachments = [],
       companyUsers = [],
       allUsers = [];
@@ -282,6 +284,7 @@ class _WorkspaceState extends State<Workspace> {
         creditCardRecurringCharges = rows(
           data['creditCardRecurringCharges'] ?? [],
         );
+        fixedBills = rows(data['fixedBills'] ?? []);
         attachments = rows(data['attachments'] ?? []);
         permissions = RecordData.from(data['permissions'] ?? const {});
         selectedTitleIds.clear();
@@ -1069,6 +1072,17 @@ class _WorkspaceState extends State<Workspace> {
                                                   ),
                                                   label: const Text(
                                                     'Monitoramento',
+                                                  ),
+                                                ),
+                                              if (page == 1)
+                                                FilledButton.icon(
+                                                  onPressed: openFixedBills,
+                                                  icon: const Icon(
+                                                    Icons.event_repeat_outlined,
+                                                    size: 19,
+                                                  ),
+                                                  label: const Text(
+                                                    'Contas do mês',
                                                   ),
                                                 ),
                                               if (page == 1)
@@ -4777,6 +4791,26 @@ class _WorkspaceState extends State<Workspace> {
             : 'Despesa criada com sucesso.',
       );
     }
+  }
+
+  Future<void> openFixedBills() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => FixedBillsDialog(
+        api: api,
+        base: base,
+        initialMonth: selectedMonth,
+        plans: plans,
+        accounts: accounts,
+        initialData: {'fixedBills': fixedBills, 'titles': titles},
+        reload: () async {
+          await load();
+          return {'fixedBills': fixedBills, 'titles': titles};
+        },
+      ),
+    );
+    await load();
   }
 
   void titleForm(String kind) {
