@@ -6938,40 +6938,47 @@ class _WorkspaceState extends State<Workspace> {
       RegExp(r' \(\d+/\d+\)$'),
       '',
     );
+    // Faturas de cartão: valor, vencimento, descrição, documento e observações
+    // vêm das compras; só os demais campos podem ser alterados aqui.
+    final cardInvoice = creditCardInvoices.any(
+      (invoice) => '${invoice['titleId']}' == '${t['id']}',
+    );
     form(
       'Editar lançamento',
       [
-        FormFieldSpec(
-          'description',
-          'Descrição',
-          initial: description,
-          required: true,
-        ),
-        FormFieldSpec(
-          'amount',
-          'Valor desta parcela (R\$)',
-          initial: inputMoney(t['amount']),
-          required: true,
-          money: true,
-        ),
-        FormFieldSpec(
-          'due',
-          'Vencimento',
-          initial: t['due'],
-          required: true,
-          date: true,
-        ),
-        FormFieldSpec(
-          'documentNumber',
-          'Nota fiscal ou documento',
-          initial: t['documentNumber'] ?? '',
-        ),
-        FormFieldSpec(
-          'issueDate',
-          'Data de emissão (opcional)',
-          initial: t['issueDate'] ?? '',
-          date: true,
-        ),
+        if (!cardInvoice) ...[
+          FormFieldSpec(
+            'description',
+            'Descrição',
+            initial: description,
+            required: true,
+          ),
+          FormFieldSpec(
+            'amount',
+            'Valor desta parcela (R\$)',
+            initial: inputMoney(t['amount']),
+            required: true,
+            money: true,
+          ),
+          FormFieldSpec(
+            'due',
+            'Vencimento',
+            initial: t['due'],
+            required: true,
+            date: true,
+          ),
+          FormFieldSpec(
+            'documentNumber',
+            'Nota fiscal ou documento',
+            initial: t['documentNumber'] ?? '',
+          ),
+          FormFieldSpec(
+            'issueDate',
+            'Data de emissão (opcional)',
+            initial: t['issueDate'] ?? '',
+            date: true,
+          ),
+        ],
         FormFieldSpec(
           'partyId',
           createLabel: t['kind'] == 'payable'
@@ -7059,7 +7066,8 @@ class _WorkspaceState extends State<Workspace> {
             ),
           ],
         ),
-        FormFieldSpec('notes', 'Observações', initial: t['notes'] ?? ''),
+        if (!cardInvoice)
+          FormFieldSpec('notes', 'Observações', initial: t['notes'] ?? ''),
         if (t['installmentGroup'] != null)
           FormFieldSpec(
             'scope',
@@ -7075,14 +7083,16 @@ class _WorkspaceState extends State<Workspace> {
       ],
       (v) async {
         await api.request('$base/titles/${t['id']}/edit', {
-          'description': v['description'],
-          'amount': parseMoney(v['amount']!),
-          'due': v['due'],
+          'description': cardInvoice ? description : v['description'],
+          'amount': cardInvoice ? t['amount'] : parseMoney(v['amount']!),
+          'due': cardInvoice ? t['due'] : v['due'],
           'partyId': int.tryParse(v['partyId'] ?? ''),
           'category': v['category'],
-          'notes': v['notes'],
-          'documentNumber': v['documentNumber'],
-          'issueDate': v['issueDate'],
+          'notes': cardInvoice ? (t['notes'] ?? '') : v['notes'],
+          'documentNumber': cardInvoice
+              ? (t['documentNumber'] ?? '')
+              : v['documentNumber'],
+          'issueDate': cardInvoice ? (t['issueDate'] ?? '') : v['issueDate'],
           'branch': hasMatrixOrBranch ? v['branch'] : t['branch'],
           'costCenter': v['costCenter'],
           'paymentMethodId': int.tryParse(v['paymentMethodId'] ?? ''),
@@ -7090,7 +7100,9 @@ class _WorkspaceState extends State<Workspace> {
           'scope': v['scope'] ?? 'single',
         });
       },
-      note: t['installmentGroup'] == null
+      note: cardInvoice
+          ? 'Esta é uma fatura de cartão: valor, vencimento e descrição vêm das compras na tela Cartões de crédito. Aqui você pode alterar fornecedor, plano de contas, centro de custo, conta e forma de pagamento.'
+          : t['installmentGroup'] == null
           ? 'A alteração ficará registrada no histórico.'
           : 'Esta é a parcela ${t['installmentNumber']} de ${t['installmentCount']}. Parcelas com baixa ou canceladas serão preservadas.',
     );

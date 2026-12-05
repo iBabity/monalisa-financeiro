@@ -670,7 +670,7 @@ sealed partial class Ledger
     });
     public object Edit(int company, int id, EditTitleInput x, AuthIdentity? actor = null) => Write(c =>
     {
-        if (x.Scope != "single" && x.Scope != "all_open") throw new ArgumentException("Escolha editar somente esta parcela ou todas as parcelas sem baixa."); Existing(c, "titles", id, company); EnsureManualTitle(c, id);
+        if (x.Scope != "single" && x.Scope != "all_open") throw new ArgumentException("Escolha editar somente esta parcela ou todas as parcelas sem baixa."); Existing(c, "titles", id, company); var cardInvoice = IsCreditCardInvoiceTitle(c, id);
         Money(x.Amount, true); var due = Date(x.Due); var description = Required(x.Description, "Descrição");
         if (x.PartyId.HasValue) Existing(c, "parties", x.PartyId.Value, company);
         if (x.PlannedAccountId.HasValue) Existing(c, "accounts", x.PlannedAccountId.Value, company);
@@ -681,6 +681,19 @@ sealed partial class Ledger
         var titleKind = (string)selected["kind"]!; var planName = string.IsNullOrWhiteSpace(x.Category) ? (titleKind == "payable" ? "DESPESAS GERAIS" : "RECEITAS DE SERVIÇOS") : Required(x.Category, "Plano de contas");
         var plan = Query(c, "SELECT * FROM plans WHERE companyId=@p0 AND kind=@p1 AND upper(name)=upper(@p2)", company, titleKind, planName).SingleOrDefault();
         if (plan is null) { Run(c, "INSERT INTO plans(companyId,name,kind) VALUES(@p0,@p1,@p2)", company, planName, titleKind); plan = Query(c, "SELECT * FROM plans WHERE id=last_insert_rowid()")[0]; }
+        if (cardInvoice)
+        {
+            // Valor, vencimento, descrição, documento e observações da fatura vêm das compras do cartão.
+            // Os demais campos (fornecedor, conta, forma de pagamento, plano, centro de custo, filial) podem ser ajustados aqui.
+            var sameIssue = (string.IsNullOrWhiteSpace(x.IssueDate) ? "" : Date(x.IssueDate).ToString("yyyy-MM-dd")) == ((selected["issueDate"] as string) ?? "");
+            if (x.Amount != Number(selected, "amount") || due.ToString("yyyy-MM-dd") != (string)selected["due"]! || !string.Equals(description, ((string)selected["description"]!).Trim(), StringComparison.OrdinalIgnoreCase)
+                || !string.Equals(RequiredOrEmpty(x.DocumentNumber), ((selected["documentNumber"] as string) ?? "").Trim(), StringComparison.OrdinalIgnoreCase) || !sameIssue
+                || !string.Equals((x.Notes ?? "").Trim(), ((selected["notes"] as string) ?? "").Trim(), StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException("Valor, vencimento, descrição, documento e observações da fatura são controlados pela tela Cartões de crédito. Aqui é possível alterar fornecedor, conta, forma de pagamento, plano de contas e centro de custo.");
+            Run(c, "UPDATE titles SET partyId=@p0,category=@p1,branch=@p2,costCenter=@p3,paymentMethodId=@p4,plannedAccountId=@p5,interestRate=@p6,interestMode=@p7,interestValue=@p8,penaltyRate=@p9,penaltyMode=@p10,penaltyValue=@p11,discountRate=@p12,discountMode=@p13,discountValue=@p14 WHERE id=@p15", x.PartyId, planName, RequiredOrEmpty(x.Branch), costCenter, x.PaymentMethodId, x.PlannedAccountId, plan["interestRate"], plan["interestMode"], plan["interestValue"], plan["penaltyRate"], plan["penaltyMode"], plan["penaltyValue"], plan["discountRate"], plan["discountMode"], plan["discountValue"], id);
+            Audit(c, company, "Edição de fatura de cartão", new { titleId = id, x.PartyId, category = planName, costCenter, x.PaymentMethodId, x.PlannedAccountId });
+            return new { ok = true, editedCount = 1 };
+        }
         var group = selected["installmentGroup"] as string;
         if (x.Scope == "all_open" && group is null) throw new ArgumentException("Este lançamento não possui parcelas vinculadas.");
         var targets = x.Scope == "all_open" ? all.Where(r => (string?)r["installmentGroup"] == group && Number(r, "cancelled") == 0 && Number(r, "settled") == 0).ToList() : new() { selected };
