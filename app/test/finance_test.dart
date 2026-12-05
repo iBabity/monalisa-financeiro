@@ -2,6 +2,32 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:app/finance.dart';
 
 void main() {
+  group('origem da API', () {
+    test('usa o mesmo endereço quando aberto pela rede local', () {
+      expect(
+        resolveFinanceServiceOrigin(
+          isWeb: true,
+          pageOrigin: Uri.parse('http://192.168.0.10:5188/'),
+          hostedApi: 'http://127.0.0.1:5187',
+        ),
+        'http://192.168.0.10:5188',
+      );
+    });
+
+    test('mantém a API local no endereço pessoal HTTPS', () {
+      expect(
+        resolveFinanceServiceOrigin(
+          isWeb: true,
+          pageOrigin: Uri.parse(
+            'https://exemplo.site/',
+          ),
+          hostedApi: 'http://127.0.0.1:5187',
+        ),
+        'http://127.0.0.1:5187',
+      );
+    });
+  });
+
   test(
     'repetição anual mantém valor integral e calendário inclusive ano bissexto',
     () {
