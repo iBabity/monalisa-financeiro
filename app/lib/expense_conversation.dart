@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
 
+import 'caps.dart';
 import 'finance.dart';
 import 'form_support.dart';
 

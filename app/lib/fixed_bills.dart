@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
 import 'package:intl/intl.dart';
 
+import 'caps.dart';
 import 'finance.dart';
+import 'form_support.dart';
 
 /// Contas fixas de valor variável ("contas do mês"): a lista é cadastrada uma
 /// vez e, em cada mês, o usuário só digita o valor que chegou em cada conta.
@@ -55,9 +57,10 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
   DateTime get firstDay => DateTime.parse('$month-01');
 
   String monthLabel(String value) {
-    final text = DateFormat('MMMM/yyyy', 'pt_BR').format(
-      DateTime.parse('$value-01'),
-    );
+    final text = DateFormat(
+      'MMMM/yyyy',
+      'pt_BR',
+    ).format(DateTime.parse('$value-01'));
     return text[0].toUpperCase() + text.substring(1);
   }
 
@@ -160,13 +163,17 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
       if (text.isEmpty) continue;
       final amount = parseMoney(text);
       if (amount <= 0) {
-        throw FormatException('Informe um valor maior que zero em ${bill['description']}.');
+        throw FormatException(
+          'Informe um valor maior que zero em ${bill['description']}.',
+        );
       }
       String due;
       try {
         due = isoFromLabel(dueFor(bill).text);
       } catch (_) {
-        throw FormatException('Vencimento inválido em ${bill['description']}. Use dd/mm/aaaa.');
+        throw FormatException(
+          'Vencimento inválido em ${bill['description']}. Use dd/mm/aaaa.',
+        );
       }
       items.add({'fixedBillId': bill['id'], 'amount': amount, 'due': due});
     }
@@ -242,6 +249,8 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: names,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [UpperCaseTextFormatter()],
                   minLines: 6,
                   maxLines: 12,
                   decoration: const InputDecoration(
@@ -299,11 +308,14 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
     );
     if (ok != true) return;
     await run(() async {
-      final result = await widget.api.request('${widget.base}/fixed-bills/bulk', {
-        'descriptions': names.text.split('\n'),
-        'dueDay': int.tryParse(day.text.trim()) ?? 0,
-        'category': category,
-      });
+      final result = await widget.api.request(
+        '${widget.base}/fixed-bills/bulk',
+        {
+          'descriptions': names.text.split('\n'),
+          'dueDay': int.tryParse(day.text.trim()) ?? 0,
+          'category': category,
+        },
+      );
       await refresh();
       final skipped = (result['skipped'] as num?)?.toInt() ?? 0;
       if (mounted) {
@@ -344,6 +356,8 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
               children: [
                 TextField(
                   controller: name,
+                  textCapitalization: TextCapitalization.characters,
+                  inputFormatters: [UpperCaseTextFormatter()],
                   decoration: const InputDecoration(labelText: 'Descrição'),
                 ),
                 const SizedBox(height: 10),
@@ -362,9 +376,7 @@ class _FixedBillsDialogState extends State<FixedBillsDialog> {
                     labelText: 'Plano de contas',
                   ),
                   items: (plans.toList()..sort())
-                      .map(
-                        (p) => DropdownMenuItem(value: p, child: Text(p)),
-                      )
+                      .map((p) => DropdownMenuItem(value: p, child: Text(p)))
                       .toList(),
                   onChanged: (v) => setLocal(() => category = v ?? category),
                 ),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
+
+import 'caps.dart';
 
 class MonthNavigator extends StatelessWidget {
   final String value;

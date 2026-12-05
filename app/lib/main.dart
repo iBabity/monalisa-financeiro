@@ -2,10 +2,11 @@ import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 
+import 'caps.dart';
 import 'finance.dart';
 import 'entry_form.dart';
 import 'access.dart';
@@ -478,7 +479,7 @@ class _WorkspaceState extends State<Workspace> {
           children: [
             const Padding(
               padding: EdgeInsets.fromLTRB(25, 24, 20, 5),
-              child: Text(
+              child: PlainText(
                 'monalisa',
                 style: TextStyle(
                   fontSize: 32,
@@ -543,31 +544,36 @@ class _WorkspaceState extends State<Workspace> {
                           horizontal: 12,
                           vertical: 3,
                         ),
-                        child: ListTile(
-                          dense: true,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          selected: page == i,
-                          selectedTileColor: const Color(0xFF226064),
-                          leading: Icon(
-                            icons[i],
-                            size: 21,
-                            color: page == i
-                                ? const Color(0xFFFFB651)
-                                : Colors.white60,
-                          ),
-                          title: Text(
-                            labels[i],
-                            style: TextStyle(
-                              color: page == i ? Colors.white : Colors.white70,
-                              fontSize: 14,
-                              fontWeight: page == i
-                                  ? FontWeight.w600
-                                  : FontWeight.normal,
+                        // Itens do menu são botões: ficam como estão.
+                        child: KeepCase(
+                          child: ListTile(
+                            dense: true,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
                             ),
+                            selected: page == i,
+                            selectedTileColor: const Color(0xFF226064),
+                            leading: Icon(
+                              icons[i],
+                              size: 21,
+                              color: page == i
+                                  ? const Color(0xFFFFB651)
+                                  : Colors.white60,
+                            ),
+                            title: Text(
+                              labels[i],
+                              style: TextStyle(
+                                color: page == i
+                                    ? Colors.white
+                                    : Colors.white70,
+                                fontSize: 14,
+                                fontWeight: page == i
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                              ),
+                            ),
+                            onTap: () => selectPage(i, closeDrawer: drawerMode),
                           ),
-                          onTap: () => selectPage(i, closeDrawer: drawerMode),
                         ),
                       ),
                   if (kIsWeb)
@@ -2165,6 +2171,7 @@ class _WorkspaceState extends State<Workspace> {
         children: [
           Expanded(
             child: TextField(
+              inputFormatters: [UpperCaseTextFormatter()],
               decoration: const InputDecoration(
                 hintText: 'Pesquisar no histórico',
                 prefixIcon: Icon(Icons.search),
@@ -2614,6 +2621,7 @@ class _WorkspaceState extends State<Workspace> {
                   child: Column(
                     children: [
                       TextField(
+                        inputFormatters: [UpperCaseTextFormatter()],
                         decoration: const InputDecoration(
                           hintText: 'Buscar cliente, documento ou título',
                           prefixIcon: Icon(Icons.search),
@@ -2790,6 +2798,7 @@ class _WorkspaceState extends State<Workspace> {
                   children: [
                     Expanded(
                       child: TextField(
+                        inputFormatters: [UpperCaseTextFormatter()],
                         decoration: const InputDecoration(
                           hintText: 'Buscar cliente ou título',
                           prefixIcon: Icon(Icons.search),
@@ -3545,6 +3554,7 @@ class _WorkspaceState extends State<Workspace> {
         children: [
           Expanded(
             child: TextField(
+              inputFormatters: [UpperCaseTextFormatter()],
               key: ValueKey(page),
               decoration: const InputDecoration(
                 hintText: 'Buscar descrição, pessoa ou categoria',
@@ -4175,6 +4185,7 @@ class _WorkspaceState extends State<Workspace> {
                 SizedBox(
                   width: 360,
                   child: TextField(
+                    inputFormatters: [UpperCaseTextFormatter()],
                     decoration: const InputDecoration(
                       labelText: 'Pesquisar movimentações',
                       hintText: 'Descrição, conta, data ou valor',
@@ -4398,6 +4409,7 @@ class _WorkspaceState extends State<Workspace> {
 
   List<Widget> registryPage() => [
     TextField(
+      inputFormatters: [UpperCaseTextFormatter()],
       decoration: const InputDecoration(
         hintText: 'Pesquisar cliente ou fornecedor',
         prefixIcon: Icon(Icons.search),
@@ -7630,6 +7642,7 @@ class _WorkspaceState extends State<Workspace> {
             ),
             const SizedBox(height: 16),
             TextField(
+              inputFormatters: [UpperCaseTextFormatter()],
               controller: reasonController,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
@@ -7687,6 +7700,7 @@ class _WorkspaceState extends State<Workspace> {
             ),
             const SizedBox(height: 16),
             TextField(
+              inputFormatters: [UpperCaseTextFormatter()],
               controller: reasonController,
               textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(

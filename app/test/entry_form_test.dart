@@ -232,7 +232,7 @@ void main() {
                     ),
                     FormFieldSpec(
                       'installments',
-                      'Quantidade de lançamentos',
+                      'QUANTIDADE DE LANÇAMENTOS',
                       initial: '1',
                       visibleWhenKey: 'repeatMode',
                       visibleWhenValues: const {'weekly'},
@@ -249,12 +249,12 @@ void main() {
     );
     await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
-    expect(find.text('Quantidade de lançamentos'), findsNothing);
+    expect(find.text('QUANTIDADE DE LANÇAMENTOS'), findsNothing);
     await tester.tap(find.text('CONTA ÚNICA'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('REPETIR O MESMO VALOR A CADA 7 DIAS').last);
     await tester.pumpAndSettle();
-    expect(find.textContaining('Quantidade de lançamentos'), findsOneWidget);
+    expect(find.textContaining('QUANTIDADE DE LANÇAMENTOS'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '50');
     await tester.enterText(find.byType(TextFormField).last, '4');
     await tester.pump();
@@ -294,7 +294,7 @@ void main() {
                     ),
                     FormFieldSpec(
                       'installments',
-                      'Quantidade de lançamentos',
+                      'QUANTIDADE DE LANÇAMENTOS',
                       initial: '1',
                       visibleWhenKey: 'repeatMode',
                       visibleWhenValues: const {'monthly_repeat'},

@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
 import 'package:flutter/services.dart';
 
+import 'caps.dart';
 import 'entry_form.dart';
 import 'finance.dart';
 import 'app_version.dart';
@@ -411,7 +412,7 @@ class _AccessGateState extends State<AccessGate> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
+                    const PlainText(
                       'monalisa',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -644,7 +645,7 @@ class _AccessGateState extends State<AccessGate> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        PlainText(
                           'monalisa',
                           style: TextStyle(
                             color: Colors.white,
@@ -699,7 +700,7 @@ class _AccessGateState extends State<AccessGate> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
                               if (MediaQuery.sizeOf(context).width < 850) ...[
-                                const Text(
+                                const PlainText(
                                   'monalisa',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
