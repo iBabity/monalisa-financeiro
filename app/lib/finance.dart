@@ -10,8 +10,26 @@ const apiBase = String.fromEnvironment(
   defaultValue: 'http://127.0.0.1:5187',
 );
 const hostedWebApi = String.fromEnvironment('WEB_API_URL');
-String get financeServiceOrigin =>
-    kIsWeb ? (hostedWebApi.isEmpty ? Uri.base.origin : hostedWebApi) : apiBase;
+String resolveFinanceServiceOrigin({
+  required bool isWeb,
+  required Uri pageOrigin,
+  String hostedApi = hostedWebApi,
+}) {
+  if (!isWeb) return apiBase;
+
+  // A compilação usada pelo endereço pessoal informa a API local via
+  // WEB_API_URL. Em uma instalação local ou pela rede, porém, a API deve ser
+  // sempre o próprio endereço aberto pelo usuário — nunca o 127.0.0.1 do PC
+  // que está acessando pelo navegador.
+  final isHostedPersonalSite =
+      pageOrigin.scheme == 'https' && hostedApi.isNotEmpty;
+  return isHostedPersonalSite ? hostedApi : pageOrigin.origin;
+}
+
+String get financeServiceOrigin => resolveFinanceServiceOrigin(
+      isWeb: kIsWeb,
+      pageOrigin: Uri.base,
+    );
 String money(num cents) =>
     NumberFormat.currency(locale: 'pt_BR', symbol: 'R\$').format(cents / 100);
 String iso(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
