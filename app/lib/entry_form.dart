@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text, InputDecoration;
 import 'package:flutter/services.dart';
 
+import 'caps.dart';
 import 'finance.dart';
 import 'form_support.dart';
 import 'simple_calendar.dart';
