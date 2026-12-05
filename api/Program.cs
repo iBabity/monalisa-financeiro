@@ -175,6 +175,18 @@ app.MapGet("/api/companies/{companyId:int}/reports/financial", (int companyId, s
     context.Response.Headers.ContentDisposition = $"inline; filename=\"{report.FileName}\"";
     return Results.File(report.Content, "application/pdf");
 });
+app.MapGet("/api/companies/{companyId:int}/reports/annual", (int companyId, int year, HttpContext context, Ledger db) =>
+{
+    var report = db.AnnualReport(companyId, year);
+    context.Response.Headers.ContentDisposition = $"inline; filename=\"{report.FileName}\"";
+    return Results.File(report.Content, "application/pdf");
+});
+app.MapGet("/api/companies/{companyId:int}/exports/annual-csv", (int companyId, int year, HttpContext context, Ledger db) =>
+{
+    var file = db.AnnualCsv(companyId, year);
+    context.Response.Headers.ContentDisposition = $"attachment; filename=\"{file.FileName}\"";
+    return Results.File(file.Content, "text/csv; charset=utf-8");
+});
 app.MapGet("/api/companies/{companyId:int}/reports/payables", (int companyId, string month, string type, HttpContext context, Ledger db) =>
 {
     var report = db.PayableReport(companyId, month, type);
