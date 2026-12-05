@@ -211,6 +211,11 @@ app.MapPost("/api/companies/{companyId:int}/credit-cards/{cardId:int}/purchases"
 app.MapPost("/api/companies/{companyId:int}/credit-card-purchases/{purchaseGroup}/delete", (int companyId, string purchaseGroup, CreditCardPurchaseDeleteInput x, Ledger db) => db.DeleteCreditCardPurchase(companyId, purchaseGroup, x));
 app.MapPost("/api/companies/{companyId:int}/credit-card-recurrences/refresh", (int companyId, Ledger db) => db.RefreshCreditCardRecurrences(companyId));
 app.MapPost("/api/companies/{companyId:int}/credit-card-recurrences/{recurrenceId:int}/stop", (int companyId, int recurrenceId, ReasonInput x, Ledger db) => db.StopCreditCardRecurrence(companyId, recurrenceId, x));
+app.MapPost("/api/companies/{companyId:int}/fixed-bills", (int companyId, FixedBillInput x, Ledger db) => db.FixedBill(companyId, x));
+app.MapPost("/api/companies/{companyId:int}/fixed-bills/bulk", (int companyId, FixedBillBulkInput x, Ledger db) => db.FixedBillsBulk(companyId, x));
+app.MapPost("/api/companies/{companyId:int}/fixed-bills/launch", (int companyId, FixedBillLaunchInput x, HttpContext context, Ledger db) => db.LaunchFixedBills(companyId, x, context.Items["user"] as AuthIdentity));
+app.MapPost("/api/companies/{companyId:int}/fixed-bills/{id:int}/edit", (int companyId, int id, FixedBillInput x, Ledger db) => db.EditFixedBill(companyId, id, x));
+app.MapPost("/api/companies/{companyId:int}/fixed-bills/{id:int}/delete", (int companyId, int id, Ledger db) => db.DeleteFixedBill(companyId, id));
 app.MapPost("/api/companies/{companyId:int}/titles", (int companyId, TitleInput x, HttpContext context, Ledger db) => db.Title(companyId, x, context.Items["user"] as AuthIdentity));
 app.MapPost("/api/companies/{companyId:int}/titles/{id:int}/duplicate", (int companyId, int id, DuplicateInput x, Ledger db) => db.Duplicate(companyId, id, x));
 app.MapPost("/api/companies/{companyId:int}/titles/{id:int}/settle", (int companyId, int id, SettlementInput x, Ledger db) => db.Settle(companyId, id, x));
