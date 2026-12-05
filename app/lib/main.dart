@@ -154,6 +154,7 @@ class _WorkspaceState extends State<Workspace> {
   String selectedMonth = iso(DateTime.now()).substring(0, 7);
   DateTime reportStart = DateUtils.dateOnly(DateTime.now());
   DateTime reportMonth = DateTime(DateTime.now().year, DateTime.now().month);
+  int reportYear = DateTime.now().year;
   DateTime reportEnd = DateUtils.dateOnly(DateTime.now());
   static const labels = [
     'Visão geral',
@@ -1630,6 +1631,57 @@ class _WorkspaceState extends State<Workspace> {
         ),
       ),
       const SizedBox(height: 22),
+      panel(
+        'RELATÓRIO ANUAL',
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Escolha o ano para ver o total recebido, pago e o resultado de cada mês, com as receitas e despesas por plano de contas.',
+              style: TextStyle(color: mutedText, height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              children: [
+                IconButton(
+                  tooltip: 'ANO ANTERIOR',
+                  onPressed: reportBusy
+                      ? null
+                      : () => setState(() => reportYear--),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Text(
+                  '$reportYear',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                IconButton(
+                  tooltip: 'PRÓXIMO ANO',
+                  onPressed: reportBusy
+                      ? null
+                      : () => setState(() => reportYear++),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            reportRow(
+              'RELATÓRIO ANUAL DE $reportYear',
+              subtitle: 'RESUMO MÊS A MÊS, PREVISTO E REALIZADO, E TOTAIS POR PLANO DE CONTAS.',
+              preview: () => saveAdvancedReport(
+                'annual',
+                false,
+                preview: true,
+                year: reportYear,
+              ),
+              download: () =>
+                  saveAdvancedReport('annual', false, year: reportYear),
+              csv: () => saveAdvancedReport('annual', true, year: reportYear),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 22),
       ...['payable', 'receivable'].expand(
         (kind) => [
           panel(
@@ -1912,6 +1964,7 @@ class _WorkspaceState extends State<Workspace> {
     String type,
     bool csv, {
     bool preview = false,
+    int? year,
   }) async {
     if (reportBusy) return;
     final start = iso(reportStart);
@@ -1920,9 +1973,14 @@ class _WorkspaceState extends State<Workspace> {
     setState(() => reportBusy = true);
     try {
       if (preview && !csv) previewSession = PdfPreviewSession();
-      final route = csv ? 'exports/csv' : 'reports/advanced';
+      final route = year != null
+          ? (csv ? 'exports/annual-csv' : 'reports/annual')
+          : (csv ? 'exports/csv' : 'reports/advanced');
+      final query = year != null
+          ? 'year=$year'
+          : 'type=$type&start=$start&end=$end';
       final uri = Uri.parse(
-        '$serviceOrigin/api/companies/$company/$route?type=$type&start=$start&end=$end',
+        '$serviceOrigin/api/companies/$company/$route?$query',
       );
       final response = await api.client
           .get(
@@ -1936,7 +1994,9 @@ class _WorkspaceState extends State<Workspace> {
         throw Exception('Não foi possível gerar o arquivo.');
       }
       final extension = csv ? 'csv' : 'pdf';
-      final fileName = '$type-$start-a-$end.$extension';
+      final fileName = year != null
+          ? 'relatorio-anual-$year.$extension'
+          : '$type-$start-a-$end.$extension';
       if (previewSession != null) {
         await previewSession.show(response.bodyBytes, fileName);
         return;
